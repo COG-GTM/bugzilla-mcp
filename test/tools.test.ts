@@ -4,6 +4,7 @@ import { BugzillaClient } from "../src/bugzilla.ts";
 import { z } from "zod";
 import {
   customFieldsSchema,
+  listProducts,
   mergeCustomFields,
   strictInputSchema,
 } from "../src/tools.ts";
@@ -103,6 +104,47 @@ test("Bugzilla queries serialize custom-field arrays as repeated parameters", as
     assert.equal(url.searchParams.get("limit"), "20");
     assert.equal(url.searchParams.get("offset"), "0");
     assert.equal(url.searchParams.get("api_key"), "test-key");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("list_products fetches one typed product list and sorts it by name code point", async () => {
+  const originalFetch = globalThis.fetch;
+  const requested: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    requested.push(String(input));
+    return new Response(
+      JSON.stringify({
+        products: [
+          { id: 3, name: "Zeta", description: "z", is_active: true },
+          { id: 1, name: "Alpha", description: "a", is_active: false },
+          { id: 2, name: "Mid", description: "m", is_active: true },
+          { id: 5, name: "\u{1F600}", description: "emoji", is_active: true },
+          { id: 4, name: "\uFF21", description: "fullwidth A", is_active: true },
+        ],
+      }),
+      { headers: { "Content-Type": "application/json" } },
+    );
+  }) as typeof fetch;
+
+  try {
+    const client = new BugzillaClient({
+      baseUrl: "https://bugzilla.example.test",
+      apiKey: "test-key",
+    });
+    const result = await listProducts(client, "enterable");
+
+    assert.equal(requested.length, 1);
+    const url = new URL(requested[0]);
+    assert.equal(url.pathname, "/rest/product");
+    assert.equal(url.searchParams.get("type"), "enterable");
+    assert.equal(url.searchParams.get("include_fields"), "id,name,description,is_active");
+    assert.equal(url.searchParams.has("ids"), false);
+    assert.deepEqual(
+      result.products.map((p) => p.name),
+      ["Alpha", "Mid", "Zeta", "\uFF21", "\u{1F600}"],
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }
