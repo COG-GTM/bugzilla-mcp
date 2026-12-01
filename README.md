@@ -67,7 +67,7 @@ localhost.
 | `add_comment` | `POST /rest/bug/(id)/comment` |
 | `list_attachments` | `GET /rest/bug/(id)/attachment` |
 | `create_attachment` | `POST /rest/bug/(id)/attachment` |
-| `list_products` | `GET /rest/product_{accessible,enterable,selectable}` |
+| `list_products` | `GET /rest/product?type={accessible,enterable,selectable}` |
 | `get_product` | `GET /rest/product/(id_or_name)` |
 | `create_product` | `POST /rest/product` |
 | `update_product` | `PUT /rest/product/(id_or_name)` |

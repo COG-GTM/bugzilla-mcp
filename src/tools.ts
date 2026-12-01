@@ -64,6 +64,27 @@ async function run(fn: () => Promise<unknown>) {
   }
 }
 
+export type ProductListType = "accessible" | "enterable" | "selectable";
+
+interface ProductSummary {
+  name: string;
+}
+
+// One Product.get by type instead of /product_{type} ids followed by
+// /product?ids=. Bugzilla returns typed lists in hash order, so sort by name
+// like the ids path (get_accessible_products) did.
+export async function listProducts(
+  client: BugzillaClient,
+  type: ProductListType,
+): Promise<{ products: ProductSummary[] }> {
+  const result = (await client.get("/product", {
+    type,
+    include_fields: "id,name,description,is_active",
+  })) as { products: ProductSummary[] };
+  result.products.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return result;
+}
+
 export function registerTools(server: McpServer, client: BugzillaClient): void {
   strictTool(
     server,
@@ -251,15 +272,7 @@ export function registerTools(server: McpServer, client: BugzillaClient): void {
     {
       type: z.enum(["accessible", "enterable", "selectable"]).default("accessible"),
     },
-    async ({ type }) =>
-      run(async () => {
-        const { ids } = (await client.get(`/product_${type}`)) as { ids: number[] };
-        if (ids.length === 0) return { products: [] };
-        return client.get("/product", {
-          ids,
-          include_fields: "id,name,description,is_active",
-        });
-      }),
+    async ({ type }) => run(() => listProducts(client, type)),
   );
 
   strictTool(
