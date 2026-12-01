@@ -120,6 +120,8 @@ test("list_products fetches one typed product list and sorts it by name code poi
           { id: 3, name: "Zeta", description: "z", is_active: true },
           { id: 1, name: "Alpha", description: "a", is_active: false },
           { id: 2, name: "Mid", description: "m", is_active: true },
+          { id: 5, name: "\u{1F600}", description: "emoji", is_active: true },
+          { id: 4, name: "\uFF21", description: "fullwidth A", is_active: true },
         ],
       }),
       { headers: { "Content-Type": "application/json" } },
