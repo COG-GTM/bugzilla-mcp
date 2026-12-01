@@ -109,7 +109,7 @@ test("Bugzilla queries serialize custom-field arrays as repeated parameters", as
   }
 });
 
-test("list_products fetches one typed product list and sorts it by name", async () => {
+test("list_products fetches one typed product list and sorts it by name code point", async () => {
   const originalFetch = globalThis.fetch;
   const requested: string[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL) => {
@@ -141,7 +141,7 @@ test("list_products fetches one typed product list and sorts it by name", async 
     assert.equal(url.searchParams.has("ids"), false);
     assert.deepEqual(
       result.products.map((p) => p.name),
-      ["Alpha", "Mid", "Zeta"],
+      ["Alpha", "Mid", "Zeta", "\uFF21", "\u{1F600}"],
     );
   } finally {
     globalThis.fetch = originalFetch;

@@ -72,7 +72,8 @@ interface ProductSummary {
 
 // One Product.get by type instead of /product_{type} ids followed by
 // /product?ids=. Bugzilla returns typed lists in hash order, so sort by name
-// like the ids path (get_accessible_products) did.
+// like the ids path (get_accessible_products, Perl cmp) did. UTF-8 byte order
+// is code-point order; JS < compares UTF-16 units and differs for astral chars.
 export async function listProducts(
   client: BugzillaClient,
   type: ProductListType,
@@ -81,7 +82,7 @@ export async function listProducts(
     type,
     include_fields: "id,name,description,is_active",
   })) as { products: ProductSummary[] };
-  result.products.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  result.products.sort((a, b) => Buffer.compare(Buffer.from(a.name), Buffer.from(b.name)));
   return result;
 }
 
